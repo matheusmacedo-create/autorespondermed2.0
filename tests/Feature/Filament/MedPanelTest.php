@@ -4,6 +4,7 @@ namespace Tests\Feature\Filament;
 
 use App\Enums\DisputeEventType;
 use App\Enums\DisputeStatus;
+use App\Enums\EvidenceKind;
 use App\Enums\Provider;
 use App\Filament\Resources\Disputes\Pages\ListDisputes;
 use App\Filament\Resources\Disputes\Pages\ViewDispute;
@@ -91,6 +92,21 @@ class MedPanelTest extends TestCase
         auth()->logout();
 
         $this->get(route('admin.evidence.download', $evidence))->assertRedirect('/admin/login');
+    }
+
+    public function test_case_page_names_the_institution_that_issued_the_pix_receipt(): void
+    {
+        $receipt = ['kind' => EvidenceKind::PIX_RECEIPT, 'uploaded_by' => 'system', 'source' => 'woovi_receipt'];
+        $woovi = Dispute::factory()->submitted()->create();
+        $transfeera = Dispute::factory()->submitted()->create(['woovi_account_id' => WooviAccount::factory()->transfeera()->create()->id]);
+        DisputeEvidence::factory()->for($woovi)->create($receipt);
+        DisputeEvidence::factory()->for($transfeera)->create($receipt);
+
+        Livewire::test(ViewDispute::class, ['record' => $woovi->getRouteKey()])
+            ->assertSee('Comprovante oficial do Pix recebido (Woovi)');
+        Livewire::test(ViewDispute::class, ['record' => $transfeera->getRouteKey()])
+            ->assertSee('Comprovante oficial do Pix recebido (Transfeera)')
+            ->assertDontSee('Comprovante oficial do Pix recebido (Woovi)');
     }
 
     public function test_request_complement_action_returns_the_case_to_the_seller(): void

@@ -188,6 +188,19 @@ class Dispute extends Model
     }
 
     /**
+     * Prazo da instituição para responder já passou: na Transfeera o `analysis_due_date` da
+     * infração (`respond_by`); na Woovi, MED_PRAZO_WOOVI_HORAS desde a abertura.
+     */
+    public function institutionDeadlinePassed(): bool
+    {
+        if ($this->provider() === Provider::TRANSFEERA) {
+            return (bool) $this->respond_by?->isPast();
+        }
+
+        return (bool) $this->opened_at?->copy()->addHours((int) config('med.prazo_woovi_horas'))->isPast();
+    }
+
+    /**
      * Instituição onde o caso é respondido (a da conta).
      */
     public function provider(): Provider

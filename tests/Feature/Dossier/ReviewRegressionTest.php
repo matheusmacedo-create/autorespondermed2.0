@@ -92,6 +92,31 @@ class ReviewRegressionTest extends DossierTestCase
         $this->assertSame(SourceStatus::OK, $this->source($dispute, DossierSource::KYC_STATUS)->status);
     }
 
+    public function test_hourly_sync_leaves_answered_or_expired_cases_alone(): void
+    {
+        $this->fakes['kyc'] = Http::response('erro', 500);
+        $answered = $this->receive();
+        $expired = $this->receive(['endToEndId' => 'E-VENCIDO']);
+        $answered->forceFill(['evidence_sent_at' => now()])->save();
+        // Mais antigo que o prazo da Woovi e sem resposta: não tem mais como sair.
+        $expired->forceFill(['opened_at' => now()->subHours((int) config('med.prazo_woovi_horas') + 1)])->save();
+
+        $this->fakes['kyc'] = Http::response(['status' => 'approved']);
+        $this->refake();
+        Http::fake([
+            'api.woovi.test/api/v1/dispute?*' => Http::response(['disputes' => [], 'pageInfo' => ['hasNextPage' => false]]),
+            'api.woovi.test/api/v1/dispute/*' => Http::response(['dispute' => ['status' => 'OPENED', 'type' => 'MED']]),
+        ]);
+
+        $this->travel(7)->hours();
+        $this->artisan('med:sincronizar')
+            ->expectsOutputToContain('dossiês pedidos: 0')
+            ->assertSuccessful();
+
+        $this->assertSame(SourceStatus::FAILED, $this->source($answered, DossierSource::KYC_STATUS)->status);
+        $this->assertSame(SourceStatus::FAILED, $this->source($expired, DossierSource::KYC_STATUS)->status);
+    }
+
     public function test_queue_failure_does_not_break_the_ingestion(): void
     {
         config(['queue.default' => 'fila-que-nao-existe']);

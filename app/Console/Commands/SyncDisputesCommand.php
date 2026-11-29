@@ -64,9 +64,9 @@ class SyncDisputesCommand extends Command
             }
         }
 
-        // Rede de segurança do dossiê: caso aberto sem dossiê (criado antes da opção
-        // ser ligada, ou cujo job se perdeu) ou com dossiê incompleto (fonte que falhou
-        // ou ficou esperando outra) entra na fila - só o que falta é buscado de novo.
+        // Rede de segurança do dossiê: caso aberto ainda sem resposta, sem dossiê (criado
+        // antes da opção ser ligada, ou cujo job se perdeu) ou com dossiê incompleto (fonte
+        // que falhou ou ficou esperando outra) entra na fila - só o que falta é buscado de novo.
         $withoutDossier = 0;
 
         if (config('med.dossie.habilitado')) {
@@ -76,6 +76,11 @@ class SyncDisputesCommand extends Command
                     || $dispute->dossier_status === 'failed'
                     || (($dispute->dossier_status === 'partial' || $dispute->sources()->where('status', SourceStatus::FAILED->value)->exists())
                         && $dispute->dossier_built_at->lte(now()->subHours(self::PARTIAL_RETRY_HOURS))))
+                // Já respondido (o que foi enviado não muda mais) ou com o prazo da instituição
+                // vencido sem resposta (não sai mais): remontar só gasta consulta - o #508 de
+                // 11/2026, transação que a Woovi não acha, era consultado dezenas de vezes por
+                // dia e ajudava a estourar o limite de pedidos (HTTP 429).
+                ->reject(fn (Dispute $dispute): bool => $dispute->evidence_sent_at !== null || $dispute->institutionDeadlinePassed())
                 ->filter(fn (Dispute $dispute): bool => ! $dispute->fresh()?->status->isClosed())
                 ->each(function (Dispute $dispute) use (&$withoutDossier): void {
                     BuildDisputeDossier::dispatch($dispute->id);

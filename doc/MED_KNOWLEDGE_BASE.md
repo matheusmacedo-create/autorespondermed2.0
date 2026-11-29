@@ -314,7 +314,10 @@ sem vínculo, `.env.example` que não subia, URL pré-assinada na linha do tempo
 
 **Reenfileiramento:** `med:sincronizar` pede de novo o dossiê que falhou de hora em hora; o "partial" (que pode
 ser permanente: rota da venda ainda não existe, conta sem "MED API") só a cada 6h. Fonte ok com erro guardado
-(releitura que falhou) é relida na próxima montagem. Erro gravado em fonte ou evento passa por `Mask::urls`
+(releitura que falhou) é relida na próxima montagem. Caso já respondido ou com o prazo da instituição vencido
+sem resposta não é remontado (29/11/2026): o #508, transação que a Woovi responde com 400 "Transação não
+encontrada" (não é 404, então a fonte fica `failed`), era reconsultado dezenas de vezes por dia e ajudava a
+estourar o limite de pedidos (429). Erro gravado em fonte ou evento passa por `Mask::urls`
 (fica só o host). Caso ocupado (trava): o botão avisa em 5s, o `med:montar-dossie` pula e segue o lote.
 Um envio por caso de cada vez (lock), um envio consolidado (dossiê + defesa juntos), e 400 da Woovi no
 automático relê o caso. **Não há envio sem o seller:** sem endpoint para aceitar a devolução, não enviar é o
@@ -634,6 +637,7 @@ aqui só o que ajuda a entender a plataforma:
 
 ## Histórico de atualizações
 
+- **2026-11-29** - dossiê de caso respondido ou com prazo vencido sem resposta não é mais remontado (seção 8).
 - **2026-11-27** - venda de Pix da Transfeera localizada pelo id da cobrança (`/pix/qrcode/{txid}`): dossiê
   completo também na Transfeera; hora do pagamento pela liquidação da cobrança, não pelo endToEndId (seção 12).
 - **2026-11-27** - Transfeera em produção (seção 12): site do Forge na `main`, conta cadastrada, um arquivo só por

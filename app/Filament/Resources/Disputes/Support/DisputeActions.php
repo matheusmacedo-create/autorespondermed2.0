@@ -233,7 +233,7 @@ class DisputeActions
                         ->whereNull('sent_at')
                         ->where('kind', '!=', EvidenceKind::DEFENSE_LETTER->value)
                         ->get()
-                        ->mapWithKeys(fn ($e): array => [$e->id => "{$e->kind->label()} - {$e->original_name}"])
+                        ->mapWithKeys(fn ($e): array => [$e->id => "{$e->kind->label($livewire->getRecord()->provider())} - {$e->original_name}"])
                         ->all()),
                 Textarea::make('reason')->label('Por quê')->required()->maxLength(500)->rows(2),
             ])
@@ -253,7 +253,7 @@ class DisputeActions
                         // Soft delete: some do caso e do envio; o arquivo fica para auditoria.
                         $evidence->delete();
 
-                        $events->record(DisputeEventType::EVIDENCE_DISCARDED, $dispute, "Descartada: {$evidence->kind->label()} ({$evidence->original_name}). Motivo: {$data['reason']}", ['source' => $evidence->source], source: 'analyst');
+                        $events->record(DisputeEventType::EVIDENCE_DISCARDED, $dispute, "Descartada: {$evidence->kind->label($dispute->provider())} ({$evidence->original_name}). Motivo: {$data['reason']}", ['source' => $evidence->source], source: 'analyst');
 
                         // A conferência contava com o documento (ex.: comprovante de entrega
                         // da plataforma): refeita, a carta não afirma o que saiu do caso.

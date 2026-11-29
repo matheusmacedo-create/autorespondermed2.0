@@ -186,7 +186,7 @@ class DisputeInfolist
                                     ->schema([
                                         TextEntry::make('kind')
                                             ->label('Tipo')
-                                            ->formatStateUsing(fn ($state): string => $state->label())
+                                            ->formatStateUsing(fn (DisputeEvidence $record): string => $record->kindLabel())
                                             ->columnSpan(2),
                                         TextEntry::make('uploaded_by')
                                             ->label('Origem')

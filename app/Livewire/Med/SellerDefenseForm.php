@@ -249,7 +249,7 @@ class SellerDefenseForm extends Component
             ->where('uploaded_by', 'system')
             ->where('kind', '!=', EvidenceKind::DEFENSE_LETTER->value)
             ->get()
-            ->map(fn ($evidence): string => $evidence->kind->label())
+            ->map(fn ($evidence): string => $evidence->kind->label($this->dispute->provider()))
             ->unique()
             ->values();
 

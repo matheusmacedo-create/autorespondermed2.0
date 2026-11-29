@@ -209,14 +209,14 @@ class RespondDisputesCommand extends Command
         if ($dispute->provider() === Provider::TRANSFEERA) {
             // A Transfeera informa o prazo de cada infração (`analysis_due_date`, que
             // aqui é o `respond_by`) e só aceita análise enquanto ela está pendente.
-            if ($dispute->respond_by?->isPast()) {
+            if ($dispute->institutionDeadlinePassed()) {
                 $blockers[] = 'prazo da Transfeera expirado';
             }
 
             if (! in_array(strtolower((string) data_get($dispute->raw, 'analysisStatus', 'pending')), ['pending', ''], true)) {
                 $blockers[] = 'análise na Transfeera não está mais pendente ('.data_get($dispute->raw, 'analysisStatus').')';
             }
-        } elseif ($dispute->opened_at?->copy()->addHours((int) config('med.prazo_woovi_horas'))->isPast()) {
+        } elseif ($dispute->institutionDeadlinePassed()) {
             $blockers[] = 'prazo da Woovi expirado';
         }
 

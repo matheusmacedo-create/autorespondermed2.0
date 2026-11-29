@@ -3,6 +3,7 @@
 namespace Tests\Feature\Transfeera;
 
 use App\Actions\Med\BuildDossierAction;
+use App\Actions\Med\GenerateDefenseLetterAction;
 use App\Actions\Med\RegisterWooviWebhooksAction;
 use App\Actions\Med\SendEvidenceToWooviAction;
 use App\Actions\Med\SyncAccountDisputesAction;
@@ -25,6 +26,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use RuntimeException;
 use Tests\TestCase;
 use ZipArchive;
@@ -496,6 +498,40 @@ class TransfeeraFlowTest extends TestCase
 
             return mb_strlen($text) <= 300 && str_ends_with($text, 'carta de defesa anexa.');
         });
+    }
+
+    public function test_letter_names_the_transfeera_on_the_receipt_and_lists_each_system_document_once(): void
+    {
+        $dispute = $this->openCase();
+        $system = fn (EvidenceKind $kind, string $source, array $extra = []): DisputeEvidence => DisputeEvidence::factory()->for($dispute)->create($extra + [
+            'kind' => $kind, 'uploaded_by' => 'system', 'source' => $source, 'description' => 'Reunido no dossiê',
+        ]);
+        $system(EvidenceKind::PIX_RECEIPT, 'woovi_receipt', ['sent_at' => now()]);
+        // O registro da venda mudou depois de enviado: o caso guarda os dois (o que foi
+        // enviado não muda), a carta lista só o que vale.
+        $system(EvidenceKind::SALE_RECORD, 'sale_record', ['sent_at' => now(), 'description' => 'Registro sem o pedido']);
+        $system(EvidenceKind::SALE_RECORD, 'sale_record', ['description' => 'Registro com o pedido']);
+        // Documento do lojista não tem versão: os dois ficam.
+        DisputeEvidence::factory()->for($dispute)->count(2)->create();
+
+        $data = null;
+        View::composer('pdf.defense-letter', function ($view) use (&$data): void {
+            $data ??= $view->getData();
+        });
+
+        app(GenerateDefenseLetterAction::class)->handle($dispute->fresh());
+
+        $this->assertSame([
+            'Comprovante oficial do Pix recebido (Transfeera)',
+            EvidenceKind::SALE_RECORD->label(),
+            EvidenceKind::INVOICE->label(),
+            EvidenceKind::INVOICE->label(),
+        ], array_column($data['evidences'], 'kind'));
+        $this->assertSame(
+            ['Reunido no dossiê', 'Registro com o pedido', 'Nota fiscal da venda', 'Nota fiscal da venda'],
+            array_column($data['evidences'], 'description'),
+        );
+        $this->assertStringNotContainsString('Woovi', view('pdf.defense-letter', $data)->render());
     }
 
     public function test_registering_the_webhook_stores_the_signing_secret(): void

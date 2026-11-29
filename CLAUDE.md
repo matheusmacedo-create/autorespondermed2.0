@@ -68,6 +68,8 @@ eventos e alertas no Discord. Aqui o "onboarding" é o caso de MED e o "document
   se o zip não puder ser montado, não envia nada - nunca só uma parte). Para conferir se o anexo chegou, o `GET`
   da infração traz `files` (nome e link assinado). O prazo é o `analysis_due_date` de cada
   infração (`respond_by`), não as 96h da Woovi.
+- Texto que cita a instituição sai pelo `provider` do caso (`DossierSource::labelFor`, `EvidenceKind::label`):
+  rótulo fixo "Woovi" em carta ou tela de caso da Transfeera é defeito.
 - Infração já respondida no painel da Transfeera chega em "Resposta enviada" **sem** `evidence_sent_at` - é ele que
   separa o que este sistema respondeu, não preencha. No placar ela não é respondida nem prazo: sai na linha
   "respondidos fora daqui" do `med:placar` até a decisão e, decidida, nos decididos sem resposta nossa (KB seção 12).

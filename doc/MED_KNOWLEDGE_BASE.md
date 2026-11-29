@@ -225,6 +225,10 @@ botão de "agora não" seria lido como "pode mandar"):
   dia). Desde 26/11 a conexão abre com WAL, `busy_timeout` de 10s e transação `IMMEDIATE`
   (`DB_JOURNAL_MODE`, `DB_BUSY_TIMEOUT`, `DB_TRANSACTION_MODE`). Com WAL o banco tem os arquivos `-wal` e `-shm`
   ao lado: backup por cópia precisa levar os três, ou usar `sqlite3 storage/med.sqlite ".backup destino"`.
+- O site de produção não é alcançável de uma sessão em nuvem (o proxy recusa o host). Arquivo do disco de
+  evidências sai em base64 pela saída de um comando do Forge, com o sha256 impresso junto para conferir: 2,9 MB
+  por comando chegaram íntegros (29/11/2026). Os PDFs do dompdf pesam de 0,9 a 1,3 MB cada porque levam as
+  fontes inteiras (`enable_font_subsetting` desligado).
 
 ## 8. Dossiê automático e envio automático `[código]` `[decisão]`
 
@@ -315,7 +319,10 @@ sem vínculo, `.env.example` que não subia, URL pré-assinada na linha do tempo
 
 **Reenfileiramento:** `med:sincronizar` pede de novo o dossiê que falhou de hora em hora; o "partial" (que pode
 ser permanente: rota da venda ainda não existe, conta sem "MED API") só a cada 6h. Fonte ok com erro guardado
-(releitura que falhou) é relida na próxima montagem. Erro gravado em fonte ou evento passa por `Mask::urls`
+(releitura que falhou) é relida na próxima montagem. Caso já respondido ou com o prazo da instituição vencido
+sem resposta não é remontado (29/11/2026): o #508, transação que a Woovi responde com 400 "Transação não
+encontrada" (não é 404, então a fonte fica `failed`), era reconsultado dezenas de vezes por dia e ajudava a
+estourar o limite de pedidos (429). Erro gravado em fonte ou evento passa por `Mask::urls`
 (fica só o host). Caso ocupado (trava): o botão avisa em 5s, o `med:montar-dossie` pula e segue o lote.
 Um envio por caso de cada vez (lock), um envio consolidado (dossiê + defesa juntos), e 400 da Woovi no
 automático relê o caso. **Não há envio sem o seller:** sem endpoint para aceitar a devolução, não enviar é o
@@ -574,6 +581,16 @@ pelo `med:responder` (primeiro a de prazo mais próximo, conferida, depois as ou
   `status` continua `pending` até a Transfeera decidir.
 - A venda segue sem ser achada no unico-api: as seis saíram só com o Pix localizado e o QR Code de cobrança como
   fatos, sem lojista, produto nem política da loja.
+- **Cartas completas dessas seis (29/11/2026)**: a análise não pode ser editada, então a defesa com lojista,
+  produto, cliente da cobrança e política da loja foi refeita no próprio sistema (venda relida, rascunho novo da
+  IA e carta nova, evidências 835 a 840, **não enviadas**) e entregue ao operador num PDF por caso (carta,
+  comprovante, registros da venda e políticas) para encaminhar à Transfeera por fora da API. O que vale na
+  infração continua sendo a análise de 27/11. Nenhum dos seis pedidos tinha rastreio na plataforma em 29/11
+  (`fulfillment.status = pending`).
+- **Rótulo do comprovante**: até 29/11 a carta listava o comprovante da Transfeera como "Comprovante oficial do
+  Pix recebido (Woovi)" - assim saíram as 15 primeiras cartas. O rótulo passou a levar a instituição do caso
+  (`EvidenceKind::label($provider)`), e a lista de anexos da carta traz só a versão vigente de cada documento
+  do sistema (o registro da venda refeito depois do envio aparecia duas vezes).
 - **Webhook não cadastrado em produção** (decisão pendente): a conta já tem um webhook do unico-api para
   `Infraction`, e a doc não diz se dois webhooks do mesmo tipo convivem. Até lá a infração nova entra pela
   sincronização de hora em hora, que basta para o prazo de 96h.
@@ -642,6 +659,10 @@ aqui só o que ajuda a entender a plataforma:
 
 ## Histórico de atualizações
 
+- **2026-11-29** - carta de caso da Transfeera rotula o comprovante com a instituição do caso e lista só a versão
+  vigente de cada documento do sistema; cartas completas das 6 primeiras infrações geradas para envio por fora da
+  API (seção 12); como tirar arquivo da produção numa sessão em nuvem (seção 7).
+- **2026-11-29** - dossiê de caso respondido ou com prazo vencido sem resposta não é mais remontado (seção 8).
 - **2026-11-27** - placar: a infração respondida fora daqui (seção 12) deixou de contar como prazo. O "sem resposta
   nossa" tirava só os encerrados, e o caso em "Resposta enviada" sem `evidence_sent_at` aparecia em "ainda no prazo"
   e, passado o `respond_by`, em "prazo vencido" até a Transfeera decidir - um prazo perdido que não foi perdido

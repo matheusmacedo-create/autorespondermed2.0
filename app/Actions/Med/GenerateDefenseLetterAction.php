@@ -11,6 +11,7 @@ use App\Services\DisputeEventRecorder;
 use App\Support\Mask;
 use App\Support\TaxId;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Collection;
 
 /**
  * Carta de defesa em PDF: o relato do seller, o parecer do analista, os fatos que a
@@ -96,16 +97,37 @@ class GenerateDefenseLetterAction
                 'Rastreio informado pelo recebedor' => data_get($dispute->seller_details, 'tracking_code'),
             ]),
             'facts' => MatchDossierAction::facts($dispute->dossier_match),
-            'evidences' => $dispute->evidences
-                ->reject(fn (DisputeEvidence $evidence): bool => $evidence->kind === EvidenceKind::DEFENSE_LETTER)
-                ->sortBy('id')
+            'evidences' => $this->currentEvidences($dispute)
                 ->map(fn (DisputeEvidence $evidence): array => [
-                    'kind' => $evidence->kind->label(),
+                    'kind' => $evidence->kind->label($dispute->provider()),
                     'description' => $evidence->description,
                     'origin' => $evidence->uploaded_by === 'system' ? 'Reunido pela ÚnicoPag' : ($evidence->uploaded_by === 'analyst' ? 'Anexado pela ÚnicoPag' : 'Enviado pelo recebedor'),
                 ])
                 ->values()
                 ->all(),
         ];
+    }
+
+    /**
+     * O que a carta lista como anexo: tudo menos ela mesma e, de cada documento que o
+     * sistema gera, só a versão que vale. Documento que muda depois de enviado ganha
+     * outra linha no caso (o que foi enviado não muda); listar as duas seria anunciar
+     * duas vezes o mesmo anexo.
+     *
+     * @return Collection<int, DisputeEvidence>
+     */
+    private function currentEvidences(Dispute $dispute): Collection
+    {
+        $evidences = $dispute->evidences
+            ->reject(fn (DisputeEvidence $evidence): bool => $evidence->kind === EvidenceKind::DEFENSE_LETTER)
+            ->sortBy('id')
+            ->values();
+
+        $versioned = fn (DisputeEvidence $evidence): bool => $evidence->uploaded_by === 'system' && filled($evidence->source);
+        $current = $evidences->filter($versioned)->groupBy('source')->map(fn (Collection $versions) => $versions->max('id'));
+
+        return $evidences
+            ->reject(fn (DisputeEvidence $evidence): bool => $versioned($evidence) && $current[$evidence->source] !== $evidence->id)
+            ->values();
     }
 }

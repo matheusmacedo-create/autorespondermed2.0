@@ -224,6 +224,10 @@ botão de "agora não" seria lido como "pode mandar"):
   dia). Desde 26/11 a conexão abre com WAL, `busy_timeout` de 10s e transação `IMMEDIATE`
   (`DB_JOURNAL_MODE`, `DB_BUSY_TIMEOUT`, `DB_TRANSACTION_MODE`). Com WAL o banco tem os arquivos `-wal` e `-shm`
   ao lado: backup por cópia precisa levar os três, ou usar `sqlite3 storage/med.sqlite ".backup destino"`.
+- O site de produção não é alcançável de uma sessão em nuvem (o proxy recusa o host). Arquivo do disco de
+  evidências sai em base64 pela saída de um comando do Forge, com o sha256 impresso junto para conferir: 2,9 MB
+  por comando chegaram íntegros (29/11/2026). Os PDFs do dompdf pesam de 0,9 a 1,3 MB cada porque levam as
+  fontes inteiras (`enable_font_subsetting` desligado).
 
 ## 8. Dossiê automático e envio automático `[código]` `[decisão]`
 
@@ -569,6 +573,16 @@ pelo `med:responder` (primeiro a de prazo mais próximo, conferida, depois as ou
   `status` continua `pending` até a Transfeera decidir.
 - A venda segue sem ser achada no unico-api: as seis saíram só com o Pix localizado e o QR Code de cobrança como
   fatos, sem lojista, produto nem política da loja.
+- **Cartas completas dessas seis (29/11/2026)**: a análise não pode ser editada, então a defesa com lojista,
+  produto, cliente da cobrança e política da loja foi refeita no próprio sistema (venda relida, rascunho novo da
+  IA e carta nova, evidências 835 a 840, **não enviadas**) e entregue ao operador num PDF por caso (carta,
+  comprovante, registros da venda e políticas) para encaminhar à Transfeera por fora da API. O que vale na
+  infração continua sendo a análise de 27/11. Nenhum dos seis pedidos tinha rastreio na plataforma em 29/11
+  (`fulfillment.status = pending`).
+- **Rótulo do comprovante**: até 29/11 a carta listava o comprovante da Transfeera como "Comprovante oficial do
+  Pix recebido (Woovi)" - assim saíram as 15 primeiras cartas. O rótulo passou a levar a instituição do caso
+  (`EvidenceKind::label($provider)`), e a lista de anexos da carta traz só a versão vigente de cada documento
+  do sistema (o registro da venda refeito depois do envio aparecia duas vezes).
 - **Webhook não cadastrado em produção** (decisão pendente): a conta já tem um webhook do unico-api para
   `Infraction`, e a doc não diz se dois webhooks do mesmo tipo convivem. Até lá a infração nova entra pela
   sincronização de hora em hora, que basta para o prazo de 96h.
@@ -637,6 +651,9 @@ aqui só o que ajuda a entender a plataforma:
 
 ## Histórico de atualizações
 
+- **2026-11-29** - carta de caso da Transfeera rotula o comprovante com a instituição do caso e lista só a versão
+  vigente de cada documento do sistema; cartas completas das 6 primeiras infrações geradas para envio por fora da
+  API (seção 12); como tirar arquivo da produção numa sessão em nuvem (seção 7).
 - **2026-11-29** - dossiê de caso respondido ou com prazo vencido sem resposta não é mais remontado (seção 8).
 - **2026-11-27** - venda de Pix da Transfeera localizada pelo id da cobrança (`/pix/qrcode/{txid}`): dossiê
   completo também na Transfeera; hora do pagamento pela liquidação da cobrança, não pelo endToEndId (seção 12).

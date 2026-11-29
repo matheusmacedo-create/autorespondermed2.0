@@ -21,7 +21,10 @@ enum EvidenceKind: string
     case STORE_POLICY = 'store_policy';
     case OTHER = 'other';
 
-    public function label(): string
+    /**
+     * O comprovante do Pix é da instituição da conta do caso: sem ela, vale a Woovi.
+     */
+    public function label(?Provider $provider = null): string
     {
         return match ($this) {
             self::INVOICE => 'Nota fiscal ou recibo da venda',
@@ -31,7 +34,7 @@ enum EvidenceKind: string
             self::CONTRACT => 'Contrato, pedido ou termo aceito pelo comprador',
             self::PAYER_IDENTIFICATION => 'Identificação do comprador (cadastro, documento)',
             self::DEFENSE_LETTER => 'Carta de defesa do recebedor',
-            self::PIX_RECEIPT => 'Comprovante oficial do Pix recebido (Woovi)',
+            self::PIX_RECEIPT => 'Comprovante oficial do Pix recebido ('.($provider ?? Provider::WOOVI)->label().')',
             self::SALE_RECORD => 'Registro da venda: cobrança Pix criada pelo recebedor e paga pelo pagador',
             self::STORE_POLICY => 'Política publicada no site da loja (entrega, termos, trocas)',
             self::OTHER => 'Outro documento',

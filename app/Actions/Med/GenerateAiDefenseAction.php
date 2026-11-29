@@ -121,7 +121,7 @@ class GenerateAiDefenseAction
                 ->all(),
             'evidences' => $dispute->evidences
                 ->reject(fn (DisputeEvidence $evidence): bool => $evidence->kind === EvidenceKind::DEFENSE_LETTER)
-                ->map(fn (DisputeEvidence $evidence): string => $evidence->kind->label().($evidence->description ? ' - '.$evidence->description : ''))
+                ->map(fn (DisputeEvidence $evidence): string => $evidence->kind->label($dispute->provider()).($evidence->description ? ' - '.$evidence->description : ''))
                 ->values()
                 ->all(),
             'seller_statement' => $dispute->seller_statement,

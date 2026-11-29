@@ -64,6 +64,14 @@ class DisputeEvidence extends Model
     }
 
     /**
+     * Tipo do documento como aparece para quem lê, com a instituição do caso.
+     */
+    public function kindLabel(): string
+    {
+        return $this->kind->label($this->dispute?->provider());
+    }
+
+    /**
      * Descrição que vai para a Woovi: o tipo e o que o seller escreveu.
      */
     public function wooviDescription(): string

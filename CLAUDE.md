@@ -74,8 +74,8 @@ eventos e alertas no Discord. Aqui o "onboarding" é o caso de MED e o "document
   separa o que este sistema respondeu, não preencha. No placar ela não é respondida nem prazo: sai na linha
   "respondidos fora daqui" do `med:placar` até a decisão e, decidida, nos decididos sem resposta nossa (KB seção 12).
 - Webhook em `/api/webhooks/transfeera/{webhook_key}`, assinado por HMAC (`Transfeera-Signature`); o segredo só
-  entra pela ação "Cadastrar webhooks" - ainda não rodada em produção (a conta já tem um webhook do unico-api
-  para `Infraction`; a sincronização de hora em hora cobre). Leituras e resposta conferidas em produção: KB seção 12.
+  entra pela ação "Cadastrar webhooks". Em produção ela é recusada: a Transfeera aceita 1 webhook por tipo de objeto
+  e o `Infraction` já é do unico-api (01/12/2026) - não apague o dele; a sincronização de hora em hora cobre. Leituras e resposta conferidas em produção: KB seção 12.
 - A venda de um Pix da Transfeera sai pelo **id da cobrança (QR Code)**: `GET /pix/qrcode/{txid}` devolve a
   cobrança, e o `id` dela é o `correlation_id` que o unico-api conhece (`/api/med/sales/lookup`); txid,
   `integration_id` e endToEndId não acham nada. A cobrança entra na fonte `WOOVI_CHARGE` com o devedor (cliente do

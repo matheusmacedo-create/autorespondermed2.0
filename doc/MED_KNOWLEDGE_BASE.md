@@ -535,6 +535,10 @@ fluxo já lia da Woovi.
   tenta só mais 2 vezes - a sincronização de hora em hora cobre. O segredo só chega aqui pela ação "Cadastrar
   webhooks" (ou `med:registrar-webhooks`), na resposta do `POST /webhook`: a listagem não o devolve, então
   webhook criado à mão no painel da Transfeera fica sem segredo aqui e é recusado (401).
+  **A Transfeera aceita só 1 webhook por tipo de objeto** (conferido em 01/12/2026: o `POST /webhook` respondeu 400
+  "You can only have 1 webhook URL per object types"). A conta já tem o webhook `Infraction` do unico-api, então o
+  do MED não pode ser criado sem tirar o dele: a sincronização de hora em hora segue sendo o caminho. Para ter o
+  aviso na hora seria preciso o unico-api repassar o evento ao MED (ou trocar de dono do webhook, combinado).
 - **Resposta** (`SendEvidenceToWooviAction::sendToTransfeera`): relê a infração, e só envia se a análise ainda
   não foi registrada; manda `analysis=rejected`, o texto da defesa (cortado em `TRANSFEERA_DESCRICAO_MAX`, com a
   íntegra na carta) e os anexos, carta primeiro. WEBP e o que passar de 15 MB no total ficam fora, com aviso na
@@ -659,6 +663,7 @@ aqui só o que ajuda a entender a plataforma:
 
 ## Histórico de atualizações
 
+- **2026-12-01** - Transfeera aceita um webhook só por tipo de objeto: o do MED não entra enquanto o do unico-api existir (seção 12).
 - **2026-11-29** - carta de caso da Transfeera rotula o comprovante com a instituição do caso e lista só a versão
   vigente de cada documento do sistema; cartas completas das 6 primeiras infrações geradas para envio por fora da
   API (seção 12); como tirar arquivo da produção numa sessão em nuvem (seção 7).
